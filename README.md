@@ -43,6 +43,15 @@ Other shields and boards should also work if they provide a [Client](https://www
 
 - The maximum size for packets being published and received is set by default to 128 bytes. To change the buffer sizes, you need to use `MQTTClient client(256)` or `MQTTClient client(256, 512)` instead of just `MQTTClient client` at the top of your sketch. A single value denotes both the read and write buffer size, two values specify them separately. **Beginning with version 2.5.2, the message payload is sent directly during publishing. Therefore, the write buffer is only needed to encode the packet header and topic, for which the default 128 bytes should be enough. However, the receiving of messages is still fully constrained by the read buffer, which may be increased if necessary.**
 
+  Applications that require explicit memory placement can provide their own buffers instead of using the library-managed allocation. The library does not take ownership of those buffers, so they must remain valid for the lifetime of the `MQTTClient` instance. The read buffer should have one extra byte available because the library uses `readBufSize + 1` for the existing null-termination behaviour.
+
+  ```c++
+  uint8_t readBuffer[1024 + 1];
+  uint8_t writeBuffer[1024];
+
+  MQTTClient client(readBuffer, 1024, writeBuffer, 1024);
+  ```
+
 - On the ESP8266 it has been reported that an additional `delay(10);` after `client.loop();` fixes many stability issues with WiFi connections.
 
 - To use the library with shiftr.io, you need to provide the instance name (username) and token secret (password) as the second and third argument to `client.connect(client_id, username, password)`.
@@ -127,6 +136,7 @@ Create the object with:
 MQTTClient()
 MQTTClient(int bufSize)
 MQTTClient(int readBufSize, int writeBufSize)
+MQTTClient(uint8_t *externalReadBuf, size_t externalReadBufSize, uint8_t *externalWriteBuf, size_t externalWriteBufSize)
 ```
 
 - `MQTTClient` has two buffers. One for read and one for write. Default buffer size is 128 bytes. In summary are 256 bytes are used for buffers.

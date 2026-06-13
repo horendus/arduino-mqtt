@@ -164,6 +164,26 @@ MQTTClient::MQTTClient(int readBufSize, int writeBufSize) {
   this->writeBufSize = (size_t)writeBufSize;
   this->readBuf = (uint8_t *)malloc((size_t)readBufSize + 1);
   this->writeBuf = (uint8_t *)malloc((size_t)writeBufSize);
+  this->ownsReadBuf = true;
+  this->ownsWriteBuf = true;
+}
+
+MQTTClient::MQTTClient(uint8_t *externalReadBuf, size_t externalReadBufSize, uint8_t *externalWriteBuf,
+                       size_t externalWriteBufSize) {
+  this->readBufSize = externalReadBufSize;
+  this->writeBufSize = externalWriteBufSize;
+  this->readBuf = externalReadBuf;
+  this->writeBuf = externalWriteBuf;
+  this->ownsReadBuf = false;
+  this->ownsWriteBuf = false;
+
+  if (this->readBuf != nullptr && externalReadBufSize > 0) {
+    memset(this->readBuf, 0, externalReadBufSize + 1);
+  }
+
+  if (this->writeBuf != nullptr && externalWriteBufSize > 0) {
+    memset(this->writeBuf, 0, externalWriteBufSize);
+  }
 }
 
 MQTTClient::~MQTTClient() {
@@ -175,9 +195,16 @@ MQTTClient::~MQTTClient() {
     free((void *)this->hostname);
   }
 
-  // free buffers
-  free(this->readBuf);
-  free(this->writeBuf);
+  // free buffers owned by the library
+  if (this->ownsReadBuf && this->readBuf != nullptr) {
+    free(this->readBuf);
+    this->readBuf = nullptr;
+  }
+
+  if (this->ownsWriteBuf && this->writeBuf != nullptr) {
+    free(this->writeBuf);
+    this->writeBuf = nullptr;
+  }
 }
 
 void MQTTClient::begin(Client &_client) {

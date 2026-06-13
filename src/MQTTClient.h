@@ -69,6 +69,8 @@ class MQTTClient {
   size_t writeBufSize = 0;
   uint8_t *readBuf = nullptr;
   uint8_t *writeBuf = nullptr;
+  bool ownsReadBuf = true;
+  bool ownsWriteBuf = true;
 
   uint16_t keepAlive = 10;
   bool cleanSession = true;
@@ -98,6 +100,8 @@ class MQTTClient {
 
   explicit MQTTClient(int bufSize = 128) : MQTTClient(bufSize, bufSize) {}
   MQTTClient(int readBufSize, int writeBufSize);
+  MQTTClient(uint8_t *externalReadBuf, size_t externalReadBufSize, uint8_t *externalWriteBuf,
+             size_t externalWriteBufSize);
 
   ~MQTTClient();
 
