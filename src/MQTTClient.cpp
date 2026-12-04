@@ -224,6 +224,10 @@ void MQTTClient::begin(Client &_client) {
   lwmqtt_set_callback(&this->client, (void *)&this->callback, MQTTClientHandler);
 }
 
+void MQTTClient::setNetworkWrite(lwmqtt_network_write_t write) {
+  this->client.network_write = write != nullptr ? write : lwmqtt_arduino_network_write;
+}
+
 void MQTTClient::onMessage(MQTTClientCallbackSimple cb) {
   // set callback
   this->callback.client = this;

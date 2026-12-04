@@ -106,6 +106,9 @@ class MQTTClient {
   ~MQTTClient();
 
   void begin(Client &_client);
+  // Optional transport writer. The callback receives lwmqtt_arduino_network_t
+  // and the remaining command time in milliseconds. Call after begin().
+  void setNetworkWrite(lwmqtt_network_write_t write);
   void begin(const char _hostname[], Client &_client) { this->begin(_hostname, 1883, _client); }
   void begin(const char _hostname[], int _port, Client &_client) {
     this->begin(_client);
