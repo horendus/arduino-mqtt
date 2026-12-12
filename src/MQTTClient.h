@@ -94,6 +94,9 @@ class MQTTClient {
   lwmqtt_return_code_t _returnCode = (lwmqtt_return_code_t)0;
   lwmqtt_err_t _lastError = (lwmqtt_err_t)0;
   uint32_t _droppedMessages = 0;
+  uint32_t pingProbeSince = 0;
+  uint16_t pingProbeInterval = 0;
+  uint16_t pingProbeDeadline = 0;
 
  public:
   void *ref = nullptr;
@@ -140,6 +143,10 @@ class MQTTClient {
   void clearWill();
 
   void setKeepAlive(int keepAlive);
+  // Opt-in before connect(). Periodic PINGREQ and a separate PINGRESP deadline
+  // driven by loop(), unaffected by publishes. Zero in either argument retains
+  // stock keepalive behavior. Keep interval below broker keepalive (if enabled).
+  void setPingProbe(uint16_t intervalMs, uint16_t deadlineMs);
   void setCleanSession(bool cleanSession);
   void setTimeout(int timeout);
   void setOptions(int _keepAlive, bool _cleanSession, int _timeout) {
@@ -200,6 +207,8 @@ class MQTTClient {
 
  private:
   void close();
+  uint32_t clockMillis() const;
+  lwmqtt_err_t servicePingProbe(bool wasPending);
 };
 
 #endif

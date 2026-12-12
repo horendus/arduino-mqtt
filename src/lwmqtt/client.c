@@ -688,9 +688,6 @@ lwmqtt_err_t lwmqtt_yield(lwmqtt_client_t *client, size_t available, uint32_t ti
 }
 
 lwmqtt_err_t lwmqtt_keep_alive(lwmqtt_client_t *client, uint32_t timeout) {
-  // set command timer
-  client->timer_set(client->command_timer, timeout);
-
   // return immediately if keep alive interval is zero
   if (client->keep_alive_interval == 0) {
     return LWMQTT_SUCCESS;
@@ -701,7 +698,11 @@ lwmqtt_err_t lwmqtt_keep_alive(lwmqtt_client_t *client, uint32_t timeout) {
     return LWMQTT_SUCCESS;
   }
 
-  // a ping is due
+  return lwmqtt_ping(client, timeout);
+}
+
+lwmqtt_err_t lwmqtt_ping(lwmqtt_client_t *client, uint32_t timeout) {
+  client->timer_set(client->command_timer, timeout);
 
   // fail immediately if a pong is already pending
   if (client->pong_pending) {

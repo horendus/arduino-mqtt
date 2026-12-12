@@ -270,6 +270,29 @@ void MQTTClient::onMessageAdvanced(MQTTClientCallbackAdvancedFunction cb) {
 }
 #endif
 
+uint32_t MQTTClient::clockMillis() const { return this->timer1.millis ? this->timer1.millis() : millis(); }
+
+void MQTTClient::setPingProbe(uint16_t intervalMs, uint16_t deadlineMs) {
+  this->pingProbeInterval = intervalMs && deadlineMs ? intervalMs : 0;
+  this->pingProbeDeadline = deadlineMs;
+}
+
+lwmqtt_err_t MQTTClient::servicePingProbe(bool wasPending) {
+  const uint32_t now = this->clockMillis();
+  if (wasPending) {
+    if (!this->client.pong_pending) {
+      this->pingProbeSince = now;
+    } else if (now - this->pingProbeSince >= this->pingProbeDeadline) {
+      return LWMQTT_PONG_TIMEOUT;
+    }
+  } else if (now - this->pingProbeSince >= this->pingProbeInterval) {
+    const lwmqtt_err_t result = lwmqtt_ping(&this->client, this->timeout);
+    this->pingProbeSince = this->clockMillis();
+    return result;
+  }
+  return LWMQTT_SUCCESS;
+}
+
 void MQTTClient::setClockSource(MQTTClientClockSource cb) {
   this->timer1.millis = cb;
   this->timer2.millis = cb;
@@ -406,6 +429,7 @@ bool MQTTClient::connect(const char clientID[], const char username[], const cha
 
   // set flag
   this->_connected = true;
+  if (this->pingProbeInterval) this->pingProbeSince = this->clockMillis();
 
   return true;
 }
@@ -496,6 +520,8 @@ bool MQTTClient::loop() {
     return false;
   }
 
+  const bool pongWasPending = this->client.pong_pending;
+
   // get available bytes on the network
   int available = this->netClient->available();
 
@@ -511,7 +537,8 @@ bool MQTTClient::loop() {
   }
 
   // keep the connection alive
-  this->_lastError = lwmqtt_keep_alive(&this->client, this->timeout);
+  this->_lastError = this->pingProbeInterval ? this->servicePingProbe(pongWasPending)
+                                                  : lwmqtt_keep_alive(&this->client, this->timeout);
   if (this->_lastError != LWMQTT_SUCCESS) {
     // close connection
     this->close();
