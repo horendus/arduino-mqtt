@@ -424,4 +424,8 @@ lwmqtt_err_t lwmqtt_yield(lwmqtt_client_t *client, size_t available, uint32_t ti
  */
 lwmqtt_err_t lwmqtt_keep_alive(lwmqtt_client_t *client, uint32_t timeout);
 
+/** Send one PINGREQ without waiting for PINGRESP. Caller owns scheduling and
+ * its response deadline; normal receive processing clears pong_pending. */
+lwmqtt_err_t lwmqtt_ping(lwmqtt_client_t *client, uint32_t timeout);
+
 #endif  // LWMQTT_H
